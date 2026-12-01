@@ -1,0 +1,12 @@
+{
+  "name": "pruebas-reglas-empleados",
+  "private": true,
+  "scripts": {
+    "test": "firebase emulators:exec --only database --project demo-empleados \"node test.js ../database.rules.json\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "4.0.1",
+    "firebase": "11.10.0",
+    "firebase-tools": "14.11.0"
+  }
+}
