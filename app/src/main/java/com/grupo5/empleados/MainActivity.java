@@ -1,7 +1,12 @@
 package com.grupo5.empleados;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -11,17 +16,24 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.grupo5.empleados.adapter.EmpleadoAdapter;
 import com.grupo5.empleados.data.FirebaseRepo;
+import com.grupo5.empleados.data.Monitoreo;
+import com.grupo5.empleados.data.Notificaciones;
 import com.grupo5.empleados.model.Empleado;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -39,14 +51,31 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
 
     private DatabaseReference refEmpleados;
     private ValueEventListener escuchaEmpleados;
+    private FirebaseUser usuario;
+
+    private final ActivityResultLauncher<String> permisoNotificaciones =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (!concedido) {
+                    Toast.makeText(this, "Sin permiso no se mostrarán las notificaciones", Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        usuario = FirebaseAuth.getInstance().getCurrentUser();
+        if (usuario == null) {
+            irALogin();
+            return;
+        }
         setContentView(R.layout.activity_main);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        toolbar.setSubtitle("Sesión: " + usuario.getEmail());
+
+        Monitoreo.usuario(usuario.getUid());
+        Monitoreo.log("Lista de empleados abierta");
 
         tvVacio = findViewById(R.id.tvVacio);
         tvContador = findViewById(R.id.tvContador);
@@ -57,6 +86,7 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
         RecyclerView rv = findViewById(R.id.rvEmpleados);
         rv.setLayoutManager(new LinearLayoutManager(this));
         adapter = new EmpleadoAdapter(this);
+        adapter.setUidActual(usuario.getUid());
         rv.setAdapter(adapter);
 
         FloatingActionButton fab = findViewById(R.id.fabAgregar);
@@ -84,6 +114,77 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
 
         refEmpleados = FirebaseRepo.empleados();
         escucharEmpleados();
+
+        Notificaciones.crearCanal(this);
+        pedirPermisoNotificaciones();
+        Notificaciones.guardarTokenActual(usuario.getUid());
+    }
+
+    private void pedirPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_main, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.accion_cerrar_sesion) {
+            cerrarSesion();
+            return true;
+        }
+        if (id == R.id.accion_error_no_fatal) {
+            Monitoreo.log("El usuario registró un error no fatal de prueba");
+            Monitoreo.error(new IllegalStateException("Error no fatal de prueba desde la lista de empleados"));
+            Snackbar.make(findViewById(R.id.raiz), "Error no fatal enviado a Crashlytics", Snackbar.LENGTH_SHORT).show();
+            return true;
+        }
+        if (id == R.id.accion_fallo) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Provocar fallo de prueba")
+                    .setMessage("La app se cerrará para generar un reporte en Crashlytics. El reporte se envía al volver a abrirla.")
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Provocar fallo", (d, w) -> {
+                        Monitoreo.log("El usuario provocó un fallo de prueba");
+                        throw new RuntimeException("Fallo de prueba de Crashlytics");
+                    })
+                    .show();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void cerrarSesion() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Cerrar sesión")
+                .setMessage("¿Deseas cerrar tu sesión?")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Cerrar sesión", (d, w) -> {
+                    if (refEmpleados != null && escuchaEmpleados != null) {
+                        refEmpleados.removeEventListener(escuchaEmpleados);
+                        escuchaEmpleados = null;
+                    }
+                    Monitoreo.log("Sesión cerrada");
+                    Monitoreo.usuario("");
+                    FirebaseAuth.getInstance().signOut();
+                    irALogin();
+                })
+                .show();
+    }
+
+    private void irALogin() {
+        Intent i = new Intent(this, LoginActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        finish();
     }
 
     private void escucharEmpleados() {
@@ -111,6 +212,7 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 progress.setVisibility(View.GONE);
+                Monitoreo.error(error.toException());
                 mostrarError(FirebaseRepo.mensajeError(error));
             }
         };
@@ -159,6 +261,7 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
             if (error == null) {
                 Snackbar.make(findViewById(R.id.raiz), "Empleado eliminado", Snackbar.LENGTH_SHORT).show();
             } else {
+                Monitoreo.error(error.toException());
                 mostrarError("No se pudo eliminar. " + FirebaseRepo.mensajeError(error));
             }
         });
