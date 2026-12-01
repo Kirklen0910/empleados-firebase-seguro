@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Empleados" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/azul_claro</item>
+        <item name="colorOnPrimary">@color/negro</item>
+        <item name="colorPrimaryContainer">@color/azul_oscuro</item>
+        <item name="colorSecondary">@color/verde</item>
+        <item name="colorOnSecondary">@color/blanco</item>
+        <item name="colorError">@color/rojo</item>
+    </style>
+</resources>

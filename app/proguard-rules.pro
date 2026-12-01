@@ -1,0 +1,1 @@
+-keepclassmembers class com.grupo5.empleados.model.** { *; }

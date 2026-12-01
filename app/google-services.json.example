@@ -1,0 +1,21 @@
+{
+  "_comentario": "EJEMPLO. Descarga el archivo real desde la consola de Firebase (Configuración del proyecto > Tus apps > google-services.json) y guárdalo como app/google-services.json",
+  "project_info": {
+    "project_number": "000000000000",
+    "firebase_url": "https://TU-PROYECTO-default-rtdb.firebaseio.com",
+    "project_id": "TU-PROYECTO",
+    "storage_bucket": "TU-PROYECTO.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": { "package_name": "com.grupo5.empleados" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "TU_API_KEY" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

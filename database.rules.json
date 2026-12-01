@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "empleados": {
+      ".read": true,
+      ".indexOn": ["nombre", "departamento"],
+      "$empleadoId": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['nombre', 'apellido', 'puesto', 'departamento', 'correo', 'telefono', 'salario', 'fechaIngreso'])",
+        "id":           { ".validate": "newData.isString() && newData.val() === $empleadoId" },
+        "nombre":       { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "apellido":     { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "puesto":       { ".validate": "newData.isString() && newData.val().length > 0" },
+        "departamento": { ".validate": "newData.isString() && newData.val().length > 0" },
+        "correo":       { ".validate": "newData.isString() && newData.val().matches(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)" },
+        "telefono":     { ".validate": "newData.isString() && newData.val().length >= 8" },
+        "salario":      { ".validate": "newData.isNumber() && newData.val() > 0" },
+        "fechaIngreso": { ".validate": "newData.isString() && newData.val().matches(/^\d{4}-\d{2}-\d{2}$/)" },
+        "$otro":        { ".validate": false }
+      }
+    }
+  }
+}
