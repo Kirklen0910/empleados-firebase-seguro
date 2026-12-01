@@ -6,6 +6,7 @@ import java.util.Map;
 public class Empleado {
 
     private String id;
+    private String uid;
     private String nombre;
     private String apellido;
     private String puesto;
@@ -34,6 +35,7 @@ public class Empleado {
     public Map<String, Object> toMap() {
         Map<String, Object> m = new HashMap<>();
         m.put("id", id);
+        m.put("uid", uid);
         m.put("nombre", nombre);
         m.put("apellido", apellido);
         m.put("puesto", puesto);
@@ -55,6 +57,9 @@ public class Empleado {
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+
+    public String getUid() { return uid; }
+    public void setUid(String uid) { this.uid = uid; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

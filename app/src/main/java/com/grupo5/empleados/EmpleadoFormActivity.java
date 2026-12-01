@@ -13,12 +13,15 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.grupo5.empleados.data.FirebaseRepo;
+import com.grupo5.empleados.data.Monitoreo;
 import com.grupo5.empleados.model.Empleado;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -45,14 +48,21 @@ public class EmpleadoFormActivity extends AppCompatActivity {
 
     private DatabaseReference refEmpleados;
     private String idEmpleado;
+    private String uidDueno;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_empleado_form);
 
+        FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
+        if (usuario == null) {
+            finish();
+            return;
+        }
         refEmpleados = FirebaseRepo.empleados();
         idEmpleado = getIntent().getStringExtra(EXTRA_ID);
+        uidDueno = usuario.getUid();
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -122,6 +132,7 @@ public class EmpleadoFormActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
+                uidDueno = e.getUid();
                 etNombre.setText(e.getNombre());
                 etApellido.setText(e.getApellido());
                 etPuesto.setText(e.getPuesto());
@@ -137,6 +148,7 @@ public class EmpleadoFormActivity extends AppCompatActivity {
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 ocupado(false);
+                Monitoreo.error(error.toException());
                 Toast.makeText(EmpleadoFormActivity.this,
                         FirebaseRepo.mensajeError(error), Toast.LENGTH_LONG).show();
             }
@@ -207,8 +219,10 @@ public class EmpleadoFormActivity extends AppCompatActivity {
             Toast.makeText(this, "Revisa los campos marcados en rojo", Toast.LENGTH_SHORT).show();
             return null;
         }
-        return new Empleado(idEmpleado, nombre, apellido, puesto, departamento,
+        Empleado e = new Empleado(idEmpleado, nombre, apellido, puesto, departamento,
                 correo, telefono, salario, fecha);
+        e.setUid(uidDueno);
+        return e;
     }
 
     private boolean requerido(TextInputLayout til, String valor, String error) {
@@ -271,9 +285,11 @@ public class EmpleadoFormActivity extends AppCompatActivity {
         }
         ocupado(false);
         if (error == null) {
+            Monitoreo.log(exito);
             Toast.makeText(this, exito, Toast.LENGTH_SHORT).show();
             finish();
         } else {
+            Monitoreo.error(error.toException());
             Toast.makeText(this, "No se pudo guardar. " + FirebaseRepo.mensajeError(error),
                     Toast.LENGTH_LONG).show();
         }

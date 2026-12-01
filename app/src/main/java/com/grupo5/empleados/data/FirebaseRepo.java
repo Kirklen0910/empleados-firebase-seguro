@@ -43,7 +43,7 @@ public final class FirebaseRepo {
         if (error == null) return "Error desconocido";
         switch (error.getCode()) {
             case DatabaseError.PERMISSION_DENIED:
-                return "Permiso denegado: revisa las reglas de seguridad en la consola de Firebase";
+                return "Permiso denegado: solo el usuario que creó este registro puede modificarlo o eliminarlo";
             case DatabaseError.DISCONNECTED:
             case DatabaseError.NETWORK_ERROR:
                 return "Sin conexión con Firebase. Revisa tu Internet";

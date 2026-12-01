@@ -28,6 +28,7 @@ public class EmpleadoAdapter extends RecyclerView.Adapter<EmpleadoAdapter.VH> {
     private final List<Empleado> visibles = new ArrayList<>();
     private final Acciones acciones;
     private String filtro = "";
+    private String uidActual = "";
     private final NumberFormat moneda = NumberFormat.getNumberInstance(new Locale("es", "HN"));
 
     public EmpleadoAdapter(Acciones acciones) {
@@ -40,6 +41,10 @@ public class EmpleadoAdapter extends RecyclerView.Adapter<EmpleadoAdapter.VH> {
         todos.clear();
         todos.addAll(lista);
         aplicarFiltro();
+    }
+
+    public void setUidActual(String uid) {
+        uidActual = uid == null ? "" : uid;
     }
 
     public void setFiltro(String texto) {
@@ -84,6 +89,10 @@ public class EmpleadoAdapter extends RecyclerView.Adapter<EmpleadoAdapter.VH> {
         h.tvSalario.setText("L " + moneda.format(e.getSalario()));
         h.tvFecha.setText("Ingreso: " + texto(e.getFechaIngreso()));
 
+        boolean esMio = !uidActual.isEmpty() && uidActual.equals(e.getUid());
+        h.tvDueno.setText(esMio ? "Registrado por ti" : "Registrado por otro usuario");
+        h.tvDueno.getBackground().mutate().setTint(h.itemView.getContext().getColor(esMio ? R.color.verde : R.color.gris));
+
         h.itemView.setOnClickListener(v -> acciones.onEditar(e));
         h.btnEliminar.setOnClickListener(v -> acciones.onEliminar(e));
     }
@@ -98,7 +107,7 @@ public class EmpleadoAdapter extends RecyclerView.Adapter<EmpleadoAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        final TextView tvInicial, tvNombre, tvPuesto, tvContacto, tvSalario, tvFecha;
+        final TextView tvInicial, tvNombre, tvPuesto, tvContacto, tvSalario, tvFecha, tvDueno;
         final ImageButton btnEliminar;
 
         VH(@NonNull View v) {
@@ -109,6 +118,7 @@ public class EmpleadoAdapter extends RecyclerView.Adapter<EmpleadoAdapter.VH> {
             tvContacto = v.findViewById(R.id.tvContacto);
             tvSalario = v.findViewById(R.id.tvSalario);
             tvFecha = v.findViewById(R.id.tvFecha);
+            tvDueno = v.findViewById(R.id.tvDueno);
             btnEliminar = v.findViewById(R.id.btnEliminar);
         }
     }
