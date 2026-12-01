@@ -54,6 +54,20 @@ public final class FirebaseRepo {
         }
     }
 
+    public static boolean esPermisoDenegado(DatabaseError error) {
+        return error != null && error.getCode() == DatabaseError.PERMISSION_DENIED;
+    }
+
+    public static void mostrarDenegado(android.content.Context context) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+                .setIcon(com.grupo5.empleados.R.drawable.ic_candado)
+                .setTitle("Acceso denegado")
+                .setMessage("Firebase rechazó el cambio porque este registro pertenece a otro usuario. "
+                        + "Solo el usuario que lo creó puede modificarlo o eliminarlo.")
+                .setPositiveButton("Entendido", null)
+                .show();
+    }
+
     public interface EscuchaConexion {
         void onCambio(boolean conectado);
     }

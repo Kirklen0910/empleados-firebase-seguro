@@ -290,8 +290,12 @@ public class EmpleadoFormActivity extends AppCompatActivity {
             finish();
         } else {
             Monitoreo.error(error.toException());
-            Toast.makeText(this, "No se pudo guardar. " + FirebaseRepo.mensajeError(error),
-                    Toast.LENGTH_LONG).show();
+            if (FirebaseRepo.esPermisoDenegado(error)) {
+                FirebaseRepo.mostrarDenegado(this);
+            } else {
+                Toast.makeText(this, "No se pudo guardar. " + FirebaseRepo.mensajeError(error),
+                        Toast.LENGTH_LONG).show();
+            }
         }
     }
 

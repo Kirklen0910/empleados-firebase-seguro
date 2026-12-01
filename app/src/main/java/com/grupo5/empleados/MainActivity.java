@@ -262,7 +262,11 @@ public class MainActivity extends AppCompatActivity implements EmpleadoAdapter.A
                 Snackbar.make(findViewById(R.id.raiz), "Empleado eliminado", Snackbar.LENGTH_SHORT).show();
             } else {
                 Monitoreo.error(error.toException());
-                mostrarError("No se pudo eliminar. " + FirebaseRepo.mensajeError(error));
+                if (FirebaseRepo.esPermisoDenegado(error)) {
+                    FirebaseRepo.mostrarDenegado(this);
+                } else {
+                    mostrarError("No se pudo eliminar. " + FirebaseRepo.mensajeError(error));
+                }
             }
         });
     }
